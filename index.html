@@ -7,13 +7,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #f3f5f8;
       --card: #ffffff;
-      --ink: #111827;
-      --muted: #6b7280;
+      --ink: #0f172a;
+      --muted: #64748b;
       --brand: #0f766e;
       --brand-dark: #115e59;
-      --border: #e5e7eb;
+      --border: #e2e8f0;
       --ok: #166534;
       --err: #991b1b;
     }
@@ -27,26 +27,28 @@
     header {
       background: #0f172a;
       color: #fff;
-      padding: 14px 20px;
+      padding: 12px 18px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .brand { font-weight: 700; font-size: 18px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .brand { font-weight: 700; font-size: 18px; white-space: nowrap; }
+    .tabs { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; }
     .tab-btn {
+      width: auto;
       border: 1px solid rgba(255,255,255,.22);
       background: transparent;
       color: #fff;
       padding: 8px 12px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13px;
+      white-space: nowrap;
     }
     .tab-btn.active { background: var(--brand); border-color: var(--brand); }
-    .wrap { max-width: 1020px; margin: 20px auto; padding: 0 14px; display: grid; gap: 16px; }
+    .wrap { max-width: 1040px; margin: 18px auto; padding: 0 14px; display: grid; gap: 14px; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -54,14 +56,16 @@
       padding: 16px;
       box-shadow: 0 1px 2px rgba(0,0,0,.04);
     }
-    h2, h3 { margin: 0 0 12px; }
-    .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    h2, h3 { margin: 0 0 12px; font-size: 18px; }
+    .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
     input, select, button {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid #cbd5e1;
       font-size: 14px;
+      background: #fff;
+      color: var(--ink);
     }
     button.primary {
       background: var(--brand);
@@ -76,28 +80,331 @@
       color: var(--ink);
       border: 1px solid #cbd5e1;
       cursor: pointer;
+      width: auto;
+      padding: 6px 10px;
+      font-size: 13px;
     }
-    .status { margin-top: 10px; font-size: 14px; white-space: pre-wrap; }
+    .status { margin-top: 10px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
     .ok { color: var(--ok); font-weight: 600; }
     .err { color: var(--err); font-weight: 600; }
     .hidden { display: none; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
     th { background: #f8fafc; }
-    .qr-box { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
-    .small { color: var(--muted); font-size: 13px; }
+    .qr-box { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .muted { color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">Scan2Print Pro</div>
     <div class="tabs">
-      <button class="tab-btn active" data-tab="customer">ग्राहक QR पेज</button>
-      <button class="tab-btn" data-tab="shop">दुकानदार डैशबोर्ड</button>
-      <button class="tab-btn" data-tab="admin">सुपर एडमिन</button>
+      <button type="button" class="tab-btn active" data-tab="customer">ग्राहक QR पेज</button>
+      <button type="button" class="tab-btn" data-tab="shop">दुकानदार डैशबोर्ड</button>
+      <button type="button" class="tab-btn" data-tab="admin">सुपर एडमिन</button>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- Supabase Connection -->
-    <section class="card
+    <section class="card">
+      <h3>Supabase कनेक्शन</h3>
+      <div class="grid">
+        <input id="sbUrl" type="url" placeholder="Project URL (https://...supabase.co)" value="https://yeubytmaayimpfhwstgv.supabase.co" />
+        <input id="sbKey" type="password" placeholder="anon public JWT Key (eyJ...)" />
+        <button type="button" id="saveConnBtn" class="primary">कनेक्शन सेव करें</button>
+      </div>
+      <div id="connStatus" class="status muted"></div>
+    </section>
+
+    <section id="tab-customer" class="card">
+      <h2>प्रिंट निकलवाना है? (Customer QR Order)</h2>
+      <div class="grid">
+        <input id="custShopCode" placeholder="दुकान कोड (जैसे SHOP101)" />
+        <input id="custName" placeholder="आपका नाम (जैसे राम कुमार)" />
+        <input id="custFile" type="file" accept=".pdf,image/*" />
+        <select id="custMode">
+          <option value="BW">Black &amp; White</option>
+          <option value="COLOR">Color</option>
+        </select>
+        <input id="custCopies" type="number" min="1" value="1" placeholder="कॉपी संख्या" />
+        <button type="button" id="submitOrderBtn" class="primary">ऑर्डर भेजें</button>
+      </div>
+      <div id="custStatus" class="status"></div>
+    </section>
+
+    <section id="tab-shop" class="card hidden">
+      <h2>दुकानदार डैशबोर्ड</h2>
+      <div class="grid">
+        <input id="shopCodeFilter" placeholder="दुकान कोड (जैसे SHOP101)" />
+        <button type="button" id="loadOrdersBtn" class="primary">ऑर्डर लोड करें</button>
+        <button type="button" id="copyQrBtn" class="secondary" style="width:100%;padding:10px 12px;">QR लिंक कॉपी करें</button>
+      </div>
+      <div class="qr-box">
+        <img id="qrImg" alt="Shop QR" width="140" height="140" class="hidden" />
+        <div id="qrLinkText" class="muted"></div>
+      </div>
+      <div id="shopStatus" class="status"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ग्राहक</th>
+              <th>मोड</th>
+              <th>कॉपी</th>
+              <th>स्टेटस</th>
+              <th>फ़ाइल</th>
+              <th>एक्शन</th>
+            </tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-admin" class="card hidden">
+      <h2>सुपर एडमिन पैनल</h2>
+      <div class="grid">
+        <input id="shopCode" placeholder="दुकान कोड (जैसे SHOP101)" />
+        <input id="shopName" placeholder="दुकान का नाम (जैसे Ram Cafe)" />
+        <input id="ownerEmail" type="email" placeholder="दुकानदार ईमेल" />
+        <input id="bwRate" type="number" step="0.5" value="2" placeholder="B&amp;W रेट (₹)" />
+        <input id="colorRate" type="number" step="0.5" value="10" placeholder="Color रेट (₹)" />
+        <button type="button" id="addShopBtn" class="primary">नई दुकान जोड़ें</button>
+      </div>
+      <div id="adminStatus" class="status"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>कोड</th>
+              <th>नाम</th>
+              <th>ईमेल</th>
+              <th>B&amp;W / Color</th>
+              <th>QR लिंक</th>
+            </tr>
+          </thead>
+          <tbody id="shopsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "scan2print_sb_cfg_v2";
+    const DEFAULT_URL = "https://yeubytmaayimpfhwstgv.supabase.co";
+    let sb = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function setStatus(el, msg, type = "") {
+      el.textContent = msg;
+      el.className = "status " + (type || "muted");
+    }
+
+    function readSavedConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function getConfig() {
+      const saved = readSavedConfig();
+      const url = (document.getElementById("sbUrl").value || saved?.url || DEFAULT_URL).trim().replace(/\/+$/, "");
+      const key = (document.getElementById("sbKey").value || saved?.key || "").trim();
+      return { url, key };
+    }
+
+    function initClient(showMsg = true) {
+      const connEl = document.getElementById("connStatus");
+      if (!window.supabase?.createClient) {
+        if (showMsg) setStatus(connEl, "Supabase SDK लोड नहीं हो सका। AdBlock या नेटवर्क चेक करें।", "err");
+        return false;
+      }
+      const { url, key } = getConfig();
+      if (!url || !key) {
+        if (showMsg) setStatus(connEl, "कृपया Project URL और anon public key (eyJ...) डालकर सेव करें।", "err");
+        return false;
+      }
+      sb = window.supabase.createClient(url, key);
+      if (showMsg) setStatus(connEl, "कनेक्टेड: " + url, "ok");
+      return true;
+    }
+
+    document.getElementById("saveConnBtn").addEventListener("click", () => {
+      const cfg = getConfig();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      initClient(true);
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["customer", "shop", "admin"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "admin") loadShops();
+      if (tab === "shop") loadOrders();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("addShopBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("adminStatus");
+      if (!initClient(true)) return;
+
+      const shop_code = document.getElementById("shopCode").value.trim().toUpperCase();
+      const shop_name = document.getElementById("shopName").value.trim();
+      const owner_email = document.getElementById("ownerEmail").value.trim();
+      const bw_rate = Number(document.getElementById("bwRate").value || 2);
+      const color_rate = Number(document.getElementById("colorRate").value || 10);
+
+      if (!shop_code || !shop_name || !owner_email) {
+        return setStatus(statusEl, "दुकान कोड, नाम और ईमेल भरें।", "err");
+      }
+
+      setStatus(statusEl, "सेव हो रहा है...");
+      const { error } = await sb.from("shops").insert([{
+        shop_code, shop_name, owner_email, bw_rate, color_rate, is_active: true
+      }]);
+
+      if (error) return setStatus(statusEl, "एरर: " + error.message, "err");
+      setStatus(statusEl, "दुकान जुड़ गई: " + shop_code, "ok");
+      loadShops();
+    });
+
+    async function loadShops() {
+      const statusEl = document.getElementById("adminStatus");
+      const tbody = document.getElementById("shopsBody");
+      if (!initClient(false)) return;
+
+      const { data, error } = await sb.from("shops").select("*").order("created_at", { ascending: false });
+      if (error) return setStatus(statusEl, "लोड एरर: " + error.message, "err");
+
+      tbody.innerHTML = (data || []).map((s) => {
+        const qrUrl = `${location.origin}${location.pathname}?shop=${encodeURIComponent(s.shop_code)}`;
+        return `
+          <tr>
+            <td>${escapeHtml(s.shop_code)}</td>
+            <td>${escapeHtml(s.shop_name)}</td>
+            <td>${escapeHtml(s.owner_email)}</td>
+            <td>₹${escapeHtml(s.bw_rate)} / ₹${escapeHtml(s.color_rate)}</td>
+            <td><a href="${escapeHtml(qrUrl)}" target="_blank" rel="noopener">खोलें</a></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("submitOrderBtn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("custStatus");
+      if (!initClient(true)) return;
+
+      const shop_code = document.getElementById("custShopCode").value.trim().toUpperCase();
+      const customer_name = document.getElementById("custName").value.trim() || "Customer";
+      const file = document.getElementById("custFile").files[0];
+      const color_mode = document.getElementById("custMode").value;
+      const copies = Math.max(1, Number(document.getElementById("custCopies").value || 1));
+
+      if (!shop_code || !file) {
+        return setStatus(statusEl, "दुकान कोड और फ़ाइल दोनों चुनें।", "err");
+      }
+
+      setStatus(statusEl, "फ़ाइल अपलोड हो रही है...");
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `${shop_code}/${Date.now()}_${safeName}`;
+      const { error: upErr } = await sb.storage.from("print-files").upload(path, file);
+      if (upErr) return setStatus(statusEl, "अपलोड एरर: " + upErr.message, "err");
+
+      const { data: pub } = sb.storage.from("print-files").getPublicUrl(path);
+      const { error: insErr } = await sb.from("orders").insert([{
+        shop_code,
+        customer_name,
+        file_url: pub.publicUrl,
+        color_mode,
+        copies,
+        status: "pending"
+      }]);
+
+      if (insErr) return setStatus(statusEl, "ऑर्डर एरर: " + insErr.message, "err");
+      setStatus(statusEl, "ऑर्डर भेज दिया गया!", "ok");
+    });
+
+    function updateQrPreview(code) {
+      const img = document.getElementById("qrImg");
+      const txt = document.getElementById("qrLinkText");
+      if (!code) {
+        img.classList.add("hidden");
+        txt.textContent = "";
+        return;
+      }
+      const qrUrl = `${location.origin}${location.pathname}?shop=${encodeURIComponent(code)}`;
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrUrl)}`;
+      img.classList.remove("hidden");
+      txt.textContent = qrUrl;
+    }
+
+    async function loadOrders() {
+      const statusEl = document.getElementById("shopStatus");
+      const tbody = document.getElementById("ordersBody");
+      const code = document.getElementById("shopCodeFilter").value.trim().toUpperCase();
+      updateQrPreview(code);
+      if (!initClient(false) || !code) return;
+
+      const { data, error } = await sb
+        .from("orders")
+        .select("*")
+        .eq("shop_code", code)
+        .order("created_at", { ascending: false });
+
+      if (error) return setStatus(statusEl, "ऑर्डर लोड एरर: " + error.message, "err");
+
+      tbody.innerHTML = (data || []).map((o) => `
+        <tr>
+          <td>${escapeHtml(o.customer_name)}</td>
+          <td>${escapeHtml(o.color_mode)}</td>
+          <td>${escapeHtml(o.copies)}</td>
+          <td>${escapeHtml(o.status)}</td>
+          <td><a href="${escapeHtml(o.file_url)}" target="_blank" rel="noopener">देखें / प्रिंट</a></td>
+          <td><button type="button" class="secondary" onclick="markDone('${escapeHtml(o.id)}')">Completed</button></td>
+        </tr>
+      `).join("");
+      setStatus(statusEl, `कुल ऑर्डर: ${(data || []).length}`, "ok");
+    }
+
+    window.markDone = async function(id) {
+      if (!initClient(false)) return;
+      const { error } = await sb.from("orders").update({ status: "completed" }).eq("id", id);
+      if (!error) loadOrders();
+    };
+
+    document.getElementById("loadOrdersBtn").addEventListener("click", loadOrders);
+    document.getElementById("copyQrBtn").addEventListener("click", () => {
+      const code = document.getElementById("shopCodeFilter").value.trim().toUpperCase();
+      if (!code) return;
+      const qrUrl = `${location.origin}${location.pathname}?shop=${encodeURIComponent(code)}`;
+      navigator.clipboard?.writeText(qrUrl);
+      setStatus(document.getElementById("shopStatus"), "QR लिंक कॉपी हो गया: " + qrUrl, "ok");
+    });
+
+    // Boot
+    const saved = readSavedConfig();
+    if (saved?.url) document.getElementById("sbUrl").value = saved.url;
+    if (saved?.key) document.getElementById("sbKey").value = saved.key;
+
+    const params = new URLSearchParams(location.search);
+    const shopParam = (params.get("shop") || "").toUpperCase();
+    if (shopParam) {
+      document.getElementById("custShopCode").value = shopParam;
+      document.getElementById("shopCodeFilter").value = shopParam;
+    }
+    initClient(true);
+  </script>
+</body>
+</html>
