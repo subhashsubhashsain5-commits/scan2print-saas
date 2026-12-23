@@ -1,203 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan2Print SaaS</title>
+  <title>Scan2Print Pro</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f9; color: #111; }
-    header { background: #0f172a; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
-    .wrap { max-width: 920px; margin: 20px auto; padding: 0 16px; }
-    .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    button { background: #16a34a; color: #fff; border: 0; padding: 12px 16px; border-radius: 8px; font-size: 15px; cursor: pointer; }
-    button.secondary { background: #334155; }
-    input, select { width: 100%; padding: 10px; margin: 6px 0 12px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
-    .a4-preview { border: 2px dashed #64748b; background: #fff; padding: 16px; border-radius: 8px; text-align: center; }
-    .a4-preview img { max-width: 100%; max-height: 320px; }
-    .bw { filter: grayscale(100%) contrast(125%); }
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --border: #e5e7eb;
+      --ok: #166534;
+      --err: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 18px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid rgba(255,255,255,.22);
+      background: transparent;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .tab-btn.active { background: var(--brand); border-color: var(--brand); }
+    .wrap { max-width: 1020px; margin: 20px auto; padding: 0 14px; display: grid; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    h2, h3 { margin: 0 0 12px; }
+    .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+    }
+    button.primary {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--brand-dark); }
+    button.secondary {
+      background: #f1f5f9;
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+    .status { margin-top: 10px; font-size: 14px; white-space: pre-wrap; }
+    .ok { color: var(--ok); font-weight: 600; }
+    .err { color: var(--err); font-weight: 600; }
     .hidden { display: none; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: #f8fafc; }
+    .qr-box { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .small { color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
   <header>
-    <strong>Scan2Print Pro</strong>
-    <div>
-      <button class="secondary" onclick="showView('customer')">ग्राहक QR पेज</button>
-      <button class="secondary" onclick="showView('shop')">दुकानदार लॉगिन</button>
-      <button class="secondary" onclick="showView('admin')">सुपर एडमिन</button>
+    <div class="brand">Scan2Print Pro</div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="customer">ग्राहक QR पेज</button>
+      <button class="tab-btn" data-tab="shop">दुकानदार डैशबोर्ड</button>
+      <button class="tab-btn" data-tab="admin">सुपर एडमिन</button>
     </div>
   </header>
 
-  <div class="wrap">
-    <!-- Supabase Config Bar (Trial Setup) -->
-    <div class="card">
-      <div class="badge">Supabase कनेक्शन (एक बार सेट करें)</div>
-      <div class="grid">
-        <input id="sbUrl" value="https://yeubytmaayimpfhwstgv.supabase.co" placeholder="Project URL" />
-        <input id="sbKey" placeholder="Publishable key (sb_publishable_...)" />
-      </div>
-      <button onclick="saveConfig()">कनेक्शन सेव करें</button>
-      <span id="cfgMsg" style="margin-left:10px;color:#15803d;"></span>
-    </div>
-
-    <!-- 1. CUSTOMER VIEW -->
-    <section id="view-customer" class="card">
-      <h2>प्रिंट निकलवाना है? (Customer QR Order)</h2>
-      <label>दुकान कोड (QR से अपने-आप आएगा)</label>
-      <input id="custShopCode" value="SHOP101" />
-      <label>आपका नाम</label>
-      <input id="custName" placeholder="जैसे: राम कुमार" />
-      <label>फोटो / ID कार्ड चुनें</label>
-      <input id="custFile" type="file" accept="image/*" onchange="previewImg(event)" />
-      <label>प्रिंट मोड</label>
-      <select id="custMode" onchange="calcPrice()">
-        <option value="BW">ब्लैक & व्हाइट (₹2/पेज)</option>
-        <option value="COLOR">कलर (₹10/पेज)</option>
-      </select>
-      <label>कॉपी संख्या</label>
-      <input id="custCopies" type="number" min="1" value="1" onchange="calcPrice()" />
-
-      <div class="a4-preview">
-        <div>A4 ऑटो-फिट प्रीव्यू</div>
-        <img id="imgPrev" class="bw" alt="Preview" />
-      </div>
-
-      <p><strong>कुल रकम: ₹<span id="totalAmt">2</span></strong></p>
-      <button onclick="submitOrder()">ऑर्डर भेजें</button>
-      <p id="orderStatus"></p>
-    </section>
-
-    <!-- 2. SHOPKEEPER VIEW -->
-    <section id="view-shop" class="card hidden">
-      <h2>दुकानदार डैशबोर्ड</h2>
-      <input id="shopCodeFilter" value="SHOP101" placeholder="अपना Shop Code" />
-      <div class="grid">
-        <button onclick="loadOrders()">नए ऑर्डर</button>
-        <button onclick="window.print()">प्रिंट करें</button>
-        <button onclick="alert('QR Link: ' + location.origin + '?shop=' + shopCodeFilter.value)">मेरा QR कोड</button>
-        <button onclick="loadOrders()">कमाई देखें</button>
-        <button onclick="alert('रेट सेटिंग जल्द जुड़ेगी')">दुकान की सेटिंग</button>
-      </div>
-      <div id="ordersList" style="margin-top:16px;"></div>
-    </section>
-
-    <!-- 3. SUPER ADMIN VIEW -->
-    <section id="view-admin" class="card hidden">
-      <h2>सुपर एडमिन पैनल (₹50/महीना प्लान)</h2>
-      <div class="grid">
-        <input id="newShopCode" placeholder="Shop Code (जैसे SHOP101)" />
-        <input id="newShopName" placeholder="दुकान का नाम" />
-        <input id="newShopEmail" placeholder="दुकानदार ईमेल" />
-      </div>
-      <button onclick="createShop()">नई दुकान जोड़ें</button>
-      <p id="adminMsg"></p>
-    </section>
-  </div>
-
-  <script>
-    const urlParams = new URLSearchParams(location.search);
-    if (urlParams.get('shop')) {
-      document.getElementById('custShopCode').value = urlParams.get('shop');
-      document.querySelector('header').style.display = 'none';
-    }
-
-    function showView(v) {
-      ['customer','shop','admin'].forEach(id => {
-        document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
-      });
-    }
-
-    function saveConfig() {
-      localStorage.setItem('SB_URL', document.getElementById('sbUrl').value.trim());
-      localStorage.setItem('SB_KEY', document.getElementById('sbKey').value.trim());
-      document.getElementById('cfgMsg').textContent = 'सेव हो गया!';
-    }
-
-    function getCfg() {
-      return {
-        url: localStorage.getItem('SB_URL') || document.getElementById('sbUrl').value.trim(),
-        key: localStorage.getItem('SB_KEY') || document.getElementById('sbKey').value.trim()
-      };
-    }
-
-    function previewImg(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const img = document.getElementById('imgPrev');
-      img.src = URL.createObjectURL(file);
-    }
-
-    function calcPrice() {
-      const mode = document.getElementById('custMode').value;
-      const copies = Math.max(1, Number(document.getElementById('custCopies').value || 1));
-      const rate = mode === 'COLOR' ? 10 : 2;
-      document.getElementById('imgPrev').classList.toggle('bw', mode === 'BW');
-      document.getElementById('totalAmt').textContent = rate * copies;
-    }
-
-    async function sbFetch(path, options = {}) {
-      const { url, key } = getCfg();
-      const res = await fetch(`${url}/rest/v1/${path}`, {
-        ...options,
-        headers: {
-          'apikey': key,
-          'Authorization': `Bearer ${key}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation',
-          ...(options.headers || {})
-        }
-      });
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
-    }
-
-    async function createShop() {
-      try {
-        const data = await sbFetch('shops', {
-          method: 'POST',
-          body: JSON.stringify({
-            shop_code: newShopCode.value.trim(),
-            shop_name: newShopName.value.trim(),
-            owner_email: newShopEmail.value.trim()
-          })
-        });
-        adminMsg.textContent = 'दुकान जुड़ गई: ' + data[0].shop_code;
-      } catch (e) { adminMsg.textContent = 'एरर: ' + e.message; }
-    }
-
-    async function submitOrder() {
-      try {
-        const mode = custMode.value;
-        const copies = Math.max(1, Number(custCopies.value || 1));
-        const amount = (mode === 'COLOR' ? 10 : 2) * copies;
-        const data = await sbFetch('orders', {
-          method: 'POST',
-          body: JSON.stringify({
-            shop_code: custShopCode.value.trim(),
-            order_no: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
-            customer_name: custName.value.trim() || 'Guest',
-            color_mode: mode,
-            copies,
-            amount
-          })
-        });
-        orderStatus.textContent = 'ऑर्डर नंबर: ' + data[0].order_no;
-      } catch (e) { orderStatus.textContent = 'एरर: ' + e.message; }
-    }
-
-    async function loadOrders() {
-      try {
-        const code = shopCodeFilter.value.trim();
-        const rows = await sbFetch(`orders?shop_code=eq.${encodeURIComponent(code)}&order=created_at.desc`);
-        ordersList.innerHTML = rows.map(r =>
-          `<div style="padding:8px;border-bottom:1px solid #e2e8f0;">#${r.order_no} — ${r.customer_name} (${r.color_mode}, ${r.copies} copy) — ₹${r.amount}</div>`
-        ).join('') || 'कोई ऑर्डर नहीं मिला।';
-      } catch (e) { ordersList.textContent = 'एरर: ' + e.message; }
-    }
-
-    document.getElementById('sbKey').value = localStorage.getItem('SB_KEY') || '';
-  </script>
-</body>
-</html>
+  <main class="wrap">
+    <!-- Supabase Connection -->
+    <section class="card
